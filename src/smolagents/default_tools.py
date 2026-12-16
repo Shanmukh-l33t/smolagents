@@ -379,6 +379,13 @@ class WebSearchTool(Tool):
             params={"q": query},
             headers={"User-Agent": "Mozilla/5.0"},
         )
+        # A challenge page answers 202 with no results rows; reporting it as "no
+        # results" makes the agent rewrite a query that can never succeed.
+        if response.status_code == 202 or "challenge-form" in response.text:
+            raise Exception(
+                "DuckDuckGo returned a bot challenge instead of results "
+                f"(HTTP {response.status_code}). Retry later or use another engine."
+            )
         response.raise_for_status()
         parser = self._create_duckduckgo_parser()
         parser.feed(response.text)

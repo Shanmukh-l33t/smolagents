@@ -13,7 +13,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import pytest
 
@@ -133,6 +133,36 @@ class TestSpeechToTextTool:
         assert tool is not None
         assert tool.pre_processor_class == WhisperProcessor
         assert tool.model_class == WhisperForConditionalGeneration
+
+
+class TestWebSearchToolDuckDuckGo:
+    """The DuckDuckGo Lite scraper: a bot challenge is not the same as no results."""
+
+    @staticmethod
+    def _response(status_code: int, text: str):
+        response = Mock()
+        response.status_code = status_code
+        response.text = text
+        response.raise_for_status = lambda: None
+        return response
+
+    def test_bot_challenge_raises_instead_of_reporting_no_results(self):
+        challenge = '<html><body><form id="challenge-form" action="//duckduckgo.com/anomaly.js"></form></body></html>'
+        with patch("requests.get", return_value=self._response(202, challenge)):
+            with pytest.raises(Exception, match="bot challenge"):
+                WebSearchTool()("python")
+
+    def test_challenge_page_with_200_is_reported_as_a_challenge(self):
+        challenge = '<html><body><form id="challenge-form" action="//duckduckgo.com/anomaly.js"></form></body></html>'
+        with patch("requests.get", return_value=self._response(200, challenge)):
+            with pytest.raises(Exception, match="bot challenge"):
+                WebSearchTool()("python")
+
+    def test_results_page_with_no_rows_still_reads_as_no_results(self):
+        empty = "<html><body><table></table></body></html>"
+        with patch("requests.get", return_value=self._response(200, empty)):
+            with pytest.raises(Exception, match="No results found"):
+                WebSearchTool()("python")
 
 
 class TestWebSearchToolExa:
