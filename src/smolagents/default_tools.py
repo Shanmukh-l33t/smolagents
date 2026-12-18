@@ -17,6 +17,7 @@
 from dataclasses import dataclass
 from typing import Any
 
+from ._ssrf_guard import UnsafeUrlError, safe_get
 from .local_python_executor import (
     BASE_BUILTIN_MODULES,
     BASE_PYTHON_TOOLS,
@@ -525,7 +526,7 @@ class VisitWebpageTool(Tool):
             ) from e
         try:
             # Send a GET request to the URL with a 20-second timeout
-            response = requests.get(url, timeout=20)
+            response = safe_get(url, timeout=20)
             response.raise_for_status()  # Raise an exception for bad status codes
 
             # Convert the HTML content to Markdown
@@ -536,6 +537,8 @@ class VisitWebpageTool(Tool):
 
             return self._truncate_content(markdown_content, self.max_output_length)
 
+        except UnsafeUrlError as e:
+            return f"Error fetching the webpage: {e}"
         except requests.exceptions.Timeout:
             return "The request timed out. Please try again later or check the URL."
         except RequestException as e:
