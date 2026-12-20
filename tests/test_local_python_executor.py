@@ -577,6 +577,21 @@ simple_set = {
         assert isinstance(result, types.GeneratorType)
         assert list(result) == [0, 1, 2]
 
+    @pytest.mark.parametrize(
+        ("code", "expected"),
+        [
+            ("list((x, y) for x in [1, 2] for y in [10, 20])", [(1, 10), (1, 20), (2, 10), (2, 20)]),
+            ("list(0 for x in [[1, 2], [3]] for y in x)", [0, 0, 0]),
+            ("list(0 for x in [1, 2] if x > 1 for y in [10, 20, 30])", [0, 0, 0]),
+            ("list(0 for x in [1, 2] for y in [])", []),
+            ("sum(1 for region in ['US', 'EU'] for model in ['A', 'B', 'C'])", 6),
+            ("sum(1 for region in ['US', 'EU'] for model in ['A', 'B', 'C'] if model == 'C')", 2),
+        ],
+    )
+    def test_generatorexp_nested_clauses(self, code, expected):
+        result, _ = evaluate_python_code(code, {"list": list, "sum": sum}, state={})
+        assert result == expected
+
     def test_generatorexp_with_infinite_sequence(self):
         """Test that generator expressions handle infinite sequences correctly without hanging."""
         code = dedent(
