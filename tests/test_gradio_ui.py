@@ -233,6 +233,19 @@ class TestPullMessagesFromStep:
         ):
             assert expected_content in message.content
 
+    def test_action_step_execution_logs_code_fence_closed(self):
+        """Execution Logs message closes its Markdown code fence."""
+        step = ActionStep(
+            step_number=1,
+            observations="Execution logs:\nhello world",
+            timing=Timing(start_time=0.0, end_time=1.0),
+        )
+        messages = list(pull_messages_from_step(step, skip_model_outputs=True))
+        logs_message = next(
+            msg for msg in messages if msg.metadata and msg.metadata.get("title") == "📝 Execution Logs"
+        )
+        assert logs_message.content == "```bash\nhello world\n```"
+
     def test_action_step_with_tool_calls(self):
         """Test ActionStep with tool calls."""
         step = ActionStep(

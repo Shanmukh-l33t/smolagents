@@ -134,7 +134,7 @@ def _process_action_step(step_log: ActionStep, skip_model_outputs: bool = False)
             log_content = re.sub(r"^Execution logs:\s*", "", log_content)
             yield gr.ChatMessage(
                 role=MessageRole.ASSISTANT,
-                content=f"```bash\n{log_content}\n",
+                content=f"```bash\n{log_content}\n```",
                 metadata={"title": "📝 Execution Logs", "status": "done"},
             )
 
