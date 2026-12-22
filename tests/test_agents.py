@@ -1657,6 +1657,33 @@ class TestMultiStepAgent:
             agent = DummyMultiStepAgent.from_dict(agent_dict, max_steps=30)
         assert agent.max_steps == 30
 
+    def test_to_dict_logging_with_callbacks(self):
+        """to_dict() should warn only about callbacks it ignores and never print the log level as a digit."""
+
+        def make_agent(step_callbacks=None):
+            logger = AgentLogger(
+                LogLevel.INFO, console=Console(record=True, no_color=True, force_terminal=False, file=io.StringIO())
+            )
+            return DummyMultiStepAgent(
+                tools=[], model=MagicMock(), logger=logger, step_callbacks=step_callbacks
+            ), logger
+
+        agent, logger = make_agent()
+        agent.to_dict()
+        assert logger.console.export_text() == ""
+
+        agent, logger = make_agent(step_callbacks=[lambda step: None])
+        agent.to_dict()
+        assert logger.console.export_text() == "This agent has step_callbacks: they will be ignored by this method.\n"
+
+        agent, logger = make_agent()
+        agent.final_answer_checks = [lambda step, final_answer: True]
+        agent.to_dict()
+        assert (
+            logger.console.export_text()
+            == "This agent has final_answer_checks: they will be ignored by this method.\n"
+        )
+
     def test_multiagent_to_dict_from_dict_roundtrip(self):
         """Test that to_dict() and from_dict() work correctly for agents with managed agents."""
         # Create a managed agent

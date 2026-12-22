@@ -977,8 +977,16 @@ You have been provided with these additional arguments, that you can access dire
         """
         # TODO: handle serializing step_callbacks and final_answer_checks
         for attr in ["final_answer_checks", "step_callbacks"]:
-            if getattr(self, attr, None):
-                self.logger.log(f"This agent has {attr}: they will be ignored by this method.", LogLevel.INFO)
+            has_callbacks = bool(getattr(self, attr, None))
+            if attr == "step_callbacks":
+                # The monitor always registers update_metrics, so ignore it when deciding whether to warn
+                has_callbacks = any(
+                    callback != self.monitor.update_metrics
+                    for callbacks in self.step_callbacks._callbacks.values()
+                    for callback in callbacks
+                )
+            if has_callbacks:
+                self.logger.log(f"This agent has {attr}: they will be ignored by this method.", level=LogLevel.INFO)
 
         tool_dicts = [tool.to_dict() for tool in self.tools.values()]
         tool_requirements = {req for tool in self.tools.values() for req in tool.to_dict()["requirements"]}
