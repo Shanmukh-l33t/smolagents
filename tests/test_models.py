@@ -310,6 +310,19 @@ class TestModel:
             {"role": MessageRole.SYSTEM, "content": [{"type": "text", "text": "Start with FOO\nEnd with BAR"}]},
         ]
 
+    @pytest.mark.parametrize("empty_content", [[], None])
+    def test_prepare_completion_kwargs_merges_consecutive_messages_with_empty_content(self, empty_content):
+        messages = [
+            ChatMessage(role=MessageRole.USER, content=empty_content),
+            ChatMessage(role=MessageRole.USER, content="Hello!"),
+        ]
+
+        completion_kwargs = Model()._prepare_completion_kwargs(messages=messages)
+
+        assert completion_kwargs["messages"] == [
+            {"role": MessageRole.USER, "content": [{"type": "text", "text": "Hello!"}]},
+        ]
+
     @pytest.mark.skipif(not sys.platform.startswith("darwin"), reason="requires macOS")
     def test_get_mlx_message_no_tool(self):
         model = MLXModel(model_id="HuggingFaceTB/SmolLM2-135M-Instruct", max_tokens=10)

@@ -394,12 +394,15 @@ def get_clean_message_list(
                     continue
                 if isinstance(previous_content, str):
                     output_message_list[-1]["content"] = _message_content_as_blocks(previous_content)
+                elif previous_content is None:
+                    output_message_list[-1]["content"] = []
                 for el in _message_content_as_blocks(message.content):
-                    if el["type"] == "text" and output_message_list[-1]["content"][-1]["type"] == "text":
+                    previous_blocks = output_message_list[-1]["content"]
+                    if el["type"] == "text" and previous_blocks and previous_blocks[-1]["type"] == "text":
                         # Merge consecutive text messages rather than creating new ones
-                        output_message_list[-1]["content"][-1]["text"] += "\n" + el["text"]
+                        previous_blocks[-1]["text"] += "\n" + el["text"]
                     else:
-                        output_message_list[-1]["content"].append(el)
+                        previous_blocks.append(el)
         else:
             if flatten_messages_as_text:
                 content = _message_content_as_text(message.content)
